@@ -23,9 +23,10 @@ editó a mano: cada archivo lo genera el programa de su carpeta.**
 
 | Carpeta | Archivo | Contenido |
 |---|---|---|
-| `4_Calibracion/salida_calibracion` | `reglas_por_sublotes.csv` | Tardanza y órdenes tardías de las reglas de despacho con 1, 2, 5, 10 y 15 sublotes por orden (Tabla 9) |
+| `4_Calibracion/salida_calibracion` | `reglas_por_sublotes.csv` | Tardanza y órdenes tardías de las reglas de despacho con 1, 2, 5, 10, 15 y 20 sublotes por orden (Tabla 9) |
 | | `corridas_diseno.csv` | Las 135 corridas del diseño factorial 3³ × 5 réplicas |
 | | `anova.csv`, `anova_calibracion_excel.xlsx` | ANOVA de la tardanza total (el Excel lo calcula con fórmulas) |
+| | `art_anova.csv` | ANOVA con rangos alineados (ART): efectos e interacciones sin suponer normalidad |
 | | `corridas_parada.csv`, `resumen_parada.csv` | Criterio de parada: 50 frente a 100 generaciones sin mejora |
 | | `informe_calibracion.md` | Informe completo con las pruebas de supuestos y las decisiones |
 | `5_Validacion/salida_validacion` | `resultados_validacion_todas.csv` / `.md` | Resultados de las seis instancias (solución exacta, reglas y algoritmo) |

@@ -9,6 +9,7 @@ Todos los archivos de esta carpeta los genera el código; ninguno se edita a man
 | 2. Criterio de parada (50 y 100 generaciones sin mejora, 20 corridas) | `python 4_Calibracion/calibracion_ag.py parada 2_Modelo/final_sc_hfsagls_S2_4.py 1_Datos/BD_HFS.xlsx --instancia real --config 150,0.9,0.5` | 35 min con 4 procesos (2 h en uno solo) |
 | 3. Análisis (ANOVA, pruebas, figuras, informe) | `python 4_Calibracion/calibracion_ag.py analizar` | segundos |
 | 4. ANOVA en Excel con fórmulas | `python 4_Calibracion/anova_excel.py` | segundos |
+| 5. ANOVA con rangos alineados (ART), no paramétrico con interacciones | `python 4_Calibracion/art_anova.py` | segundos |
 
 Los pasos 1 y 2 ejecutan el análisis al terminar. Cada corrida usa una semilla fija
 (diseño: 1001 a 1005; parada: 1101 a 1110), por lo que al repetirlas se obtienen los
@@ -18,11 +19,12 @@ mismos resultados; solo cambia el tiempo de cómputo.
 
 | Archivo | Contenido |
 |---|---|
-| `reglas_por_sublotes.csv` | Tardanza total, órdenes tardías, tardanza máxima y makespan de FIFO, EDD, CR, SPT y LPT con 1, 2, 5, 10 y 15 sublotes iguales por orden (Tabla 9). |
+| `reglas_por_sublotes.csv` | Tardanza total, órdenes tardías, tardanza máxima y makespan de FIFO, EDD, CR, SPT y LPT con 1, 2, 5, 10, 15 y 20 sublotes iguales por orden (Tabla 9). |
 | `corridas_diseno.csv` | Las 135 corridas del diseño factorial: parámetros, semilla, ΣTj, Cmax, órdenes tardías, generaciones y tiempo. |
 | `resumen_combinaciones.csv` | Promedio y desviación de las 5 réplicas de cada una de las 27 combinaciones. |
 | `anova.csv` | Tabla ANOVA de la tardanza total (efectos principales e interacciones dobles). |
 | `anova_calibracion_excel.xlsx` | El mismo ANOVA calculado con fórmulas de Excel a partir de las 135 corridas. |
+| `art_anova.csv` | ANOVA con transformación de rangos alineados (Wobbrock et al., 2011): F y valor p de cada factor, de cada interacción doble y de la triple, sin suponer normalidad. |
 | `efectos_principales.png` | Gráfico de medias de cada factor con intervalos LSD al 95 %. |
 | `interacciones.png` | Gráficos de las interacciones dobles. |
 | `corridas_parada.csv` | Las 20 corridas del experimento del criterio de parada. |

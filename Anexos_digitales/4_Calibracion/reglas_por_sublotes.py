@@ -12,7 +12,7 @@ import os, sys, io, contextlib, importlib.util
 os.environ.setdefault('MPLBACKEND', 'Agg')
 import pandas as pd
 
-VALORES_B = (1, 2, 5, 10, 15)
+VALORES_B = (1, 2, 5, 10, 15, 20)
 REGLAS = ('FIFO', 'EDD', 'CR', 'SPT', 'LPT')
 DIR = os.environ.get('SALIDA_CALIBRACION') or \
     os.path.join(os.path.dirname(os.path.abspath(__file__)), 'salida_calibracion')
