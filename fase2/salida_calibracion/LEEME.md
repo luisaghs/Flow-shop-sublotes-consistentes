@@ -10,6 +10,7 @@ Todos los archivos de esta carpeta los genera el código; ninguno se edita a man
 | 3. Análisis (ANOVA, pruebas, figuras, informe) | `python fase2/calibracion_ag.py analizar` | segundos |
 | 4. ANOVA en Excel con fórmulas | `python fase2/anova_excel.py` | segundos |
 | 5. ANOVA con rangos alineados (ART), no paramétrico con interacciones | `python fase2/art_anova.py` | segundos |
+| 6. Análisis del makespan (ANOVA, supuestos, Kruskal-Wallis y ART) | `python fase2/analisis_makespan.py` | segundos |
 
 Los pasos 1 y 2 ejecutan el análisis al terminar. Cada corrida usa una semilla fija
 (diseño: 1001 a 1005; parada: 1101 a 1110), por lo que al repetirlas se obtienen los
@@ -25,6 +26,7 @@ mismos resultados; solo cambia el tiempo de cómputo.
 | `anova.csv` | Tabla ANOVA de la tardanza total (efectos principales e interacciones dobles). |
 | `anova_calibracion_excel.xlsx` | El mismo ANOVA calculado con fórmulas de Excel a partir de las 135 corridas. |
 | `art_anova.csv` | ANOVA con transformación de rangos alineados (Wobbrock et al., 2011): F y valor p de cada factor, de cada interacción doble y de la triple, sin suponer normalidad. |
+| `anova_Cmax.csv`, `pruebas_Cmax.csv`, `art_anova_Cmax.csv`, `resumen_combinaciones_Cmax.csv` | El mismo análisis sobre el makespan: ANOVA, Shapiro-Wilk, Levene, Kruskal-Wallis, ART y la posición de cada combinación por makespan. |
 | `efectos_principales.png` | Gráfico de medias de cada factor con intervalos LSD al 95 %. |
 | `interacciones.png` | Gráficos de las interacciones dobles. |
 | `corridas_parada.csv` | Las 20 corridas del experimento del criterio de parada. |

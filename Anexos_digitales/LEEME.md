@@ -27,6 +27,7 @@ editó a mano: cada archivo lo genera el programa de su carpeta.**
 | | `corridas_diseno.csv` | Las 135 corridas del diseño factorial 3³ × 5 réplicas |
 | | `anova.csv`, `anova_calibracion_excel.xlsx` | ANOVA de la tardanza total (el Excel lo calcula con fórmulas) |
 | | `art_anova.csv` | ANOVA con rangos alineados (ART): efectos e interacciones sin suponer normalidad |
+| | `anova_Cmax.csv`, `art_anova_Cmax.csv`, `pruebas_Cmax.csv` | El mismo análisis sobre el makespan |
 | | `corridas_parada.csv`, `resumen_parada.csv` | Criterio de parada: 50 frente a 100 generaciones sin mejora |
 | | `informe_calibracion.md` | Informe completo con las pruebas de supuestos y las decisiones |
 | `5_Validacion/salida_validacion` | `resultados_validacion_todas.csv` / `.md` | Resultados de las seis instancias (solución exacta, reglas y algoritmo) |

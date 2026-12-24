@@ -24,6 +24,7 @@ CONTENIDO = {
     '4_Calibracion': [('fase2/calibracion_ag.py', None), ('fase2/anova_excel.py', None),
                       ('fase2/verificar_reproduccion.py', None), ('fase2/reglas_por_sublotes.py', None),
                       ('fase2/art_anova.py', None),
+                      ('fase2/analisis_makespan.py', None),
                       ('fase2/salida_calibracion', ('control',))],
     '5_Validacion': [('fase2/validacion_milp.py', None), ('fase2/salida_validacion', ('log_*',))],
     '6_Solucion_propuesta': [('fase2/solucion_final.py', None), ('fase2/salida_solucion', None),
@@ -74,6 +75,7 @@ editó a mano: cada archivo lo genera el programa de su carpeta.**
 | | `corridas_diseno.csv` | Las 135 corridas del diseño factorial 3³ × 5 réplicas |
 | | `anova.csv`, `anova_calibracion_excel.xlsx` | ANOVA de la tardanza total (el Excel lo calcula con fórmulas) |
 | | `art_anova.csv` | ANOVA con rangos alineados (ART): efectos e interacciones sin suponer normalidad |
+| | `anova_Cmax.csv`, `art_anova_Cmax.csv`, `pruebas_Cmax.csv` | El mismo análisis sobre el makespan |
 | | `corridas_parada.csv`, `resumen_parada.csv` | Criterio de parada: 50 frente a 100 generaciones sin mejora |
 | | `informe_calibracion.md` | Informe completo con las pruebas de supuestos y las decisiones |
 | `5_Validacion/salida_validacion` | `resultados_validacion_todas.csv` / `.md` | Resultados de las seis instancias (solución exacta, reglas y algoritmo) |
@@ -160,6 +162,7 @@ def _adaptar_leeme_calibracion():
                  ('fase2/anova_excel.py', '4_Calibracion/anova_excel.py'),
                  ('fase2/reglas_por_sublotes.py', '4_Calibracion/reglas_por_sublotes.py'),
                  ('fase2/art_anova.py', '4_Calibracion/art_anova.py'),
+                 ('fase2/analisis_makespan.py', '4_Calibracion/analisis_makespan.py'),
                  ('final_sc_hfsagls_S2_4.py BD_HFS.xlsx', '2_Modelo/final_sc_hfsagls_S2_4.py 1_Datos/BD_HFS.xlsx'),
                  ('parada 2_Modelo/final_sc_hfsagls_S2_4.py 1_Datos/BD_HFS.xlsx --instancia real`',
                   'parada 2_Modelo/final_sc_hfsagls_S2_4.py 1_Datos/BD_HFS.xlsx --instancia real --config 150,0.9,0.5`')]:
