@@ -12,6 +12,8 @@ from trk import (w, m, texto, texto_runs, reemplazar, insertar_tras, nuevo_parra
                  runs_marcado, _ins, _marca, _limpiar_rpr, _runs_texto, _set_prop)
 
 U = sys.argv[1]
+# SIN_IC=1 genera la variante sin la columna de intervalos de confianza en la Tabla 18.
+SIN_IC = os.environ.get('SIN_IC') == '1'
 DOC = os.path.join(U, 'word', 'document.xml')
 arbol = etree.parse(DOC)
 cuerpo = arbol.getroot().find(w('body'))
@@ -180,12 +182,19 @@ cambio('Se adoptan 100 generaciones sin mejora', 'La mejora es significativa de 
        'prefiere el criterio de 100 generaciones.')
 
 # =============================================================== 4.3 evaluación frente al sistema actual
-cambio('Para cada indicador se reportan la media', 'Para cada indicador se reportan la media, el intervalo de '
-       'confianza del 95%, el mínimo y el máximo de las réplicas y el cambio porcentual frente al sistema actual.',
-       'Para cada indicador se reportan la media de las réplicas y su intervalo de confianza del 95 %, obtenido por '
-       'bootstrap BCa con 10.000 remuestreos (Efron & Tibshirani, 1993), que no supone una distribución normal y '
-       'respeta que la tardanza no puede ser negativa, junto con el mínimo y el máximo de las réplicas y el cambio '
-       'porcentual frente al sistema actual.')
+if SIN_IC:
+    cambio('Para cada indicador se reportan la media', 'la media, el intervalo de confianza del 95%, el mínimo y el '
+           'máximo de las réplicas y el cambio porcentual frente al sistema actual.',
+           'la media, el mínimo y el máximo de las réplicas y el cambio porcentual frente al sistema actual. No se '
+           'reporta un intervalo de confianza basado en la distribución normal porque 26 de las 30 réplicas no '
+           'tienen tardanza y los datos son muy asimétricos.')
+else:
+    cambio('Para cada indicador se reportan la media', 'Para cada indicador se reportan la media, el intervalo de '
+           'confianza del 95%, el mínimo y el máximo de las réplicas y el cambio porcentual frente al sistema actual.',
+           'Para cada indicador se reportan la media de las réplicas y su intervalo de confianza del 95 %, obtenido por '
+           'bootstrap BCa con 10.000 remuestreos (Efron & Tibshirani, 1993), que no supone una distribución normal y '
+           'respeta que la tardanza no puede ser negativa, junto con el mínimo y el máximo de las réplicas y el cambio '
+           'porcentual frente al sistema actual.')
 agregar('En 26 de las 30 réplicas el algoritmo genético', 'En 26 de las 30 réplicas',
         ' (87 %; IC 95 % exacto de Clopper-Pearson: 69 % – 96 %)')
 
@@ -195,6 +204,20 @@ def tabla18():
     tbl = cap.getnext()
     while tbl.tag != w('tbl'):
         tbl = tbl.getnext()
+    if SIN_IC:
+        nuevos = {'AG media ± IC 95%': 'AG media', '1,3 ± 1,3': '1,3', '515,7 ± 36,2': '515,7',
+                  '591,6 ± 5,7': '591,6', '363,9 ± 3,6': '363,9', '78,2 ± 0,7': '78,2', '57,3 ± 3,2': '57,3',
+                  '1,5 ± 1,9': '1,5'}
+        n = 0
+        for tc in tbl.iter(w('tc')):
+            for q in tc.findall(w('p')):
+                t = texto_runs(q).strip()
+                if t in nuevos:
+                    reemplazar(q, t[len(nuevos[t]):] if t.startswith(nuevos[t]) else t, '' if t.startswith(nuevos[t]) else nuevos[t])
+                    n += 1
+        if n != 9:
+            raise ValueError(f'celdas cambiadas: {n}')
+        return
     nuevos = {'AG media ± IC 95%': 'AG media (IC 95 % bootstrap BCa)',
               '1,3 ± 1,3': '1,3 (0,3 – 3,0)', '515,7 ± 36,2': '515,7 (482,6 – 550,1)',
               '591,6 ± 5,7': '591,6 (586,7 – 597,8)', '363,9 ± 3,6': '363,9 (360,4 – 367,1)',
@@ -211,7 +234,7 @@ def tabla18():
         raise ValueError(f'celdas cambiadas: {n}')
 
 
-op('Tabla 18 (intervalos bootstrap)', tabla18)
+op('Tabla 18 (intervalos)', tabla18)
 cambio('pero la diferencia es mínima pasando de', '(4.444,3 h a 4.468,1 h)', '(de 4.441,3 h a 4.468,1 h)')
 cambio('el número de alistamientos es dependiente de la secuencia. Su ocupación sube',
        'Su ocupación sube de 75% a 78,2%.',
@@ -313,8 +336,9 @@ def referencia(antes_de, texto_ref, despues=False):
     (ref.addnext if despues else ref.addprevious)(q)
 
 
-op('ref. Efron', referencia, 'Espitia', 'Efron, B., & Tibshirani, R. J. (1993). <i>An introduction to the bootstrap</i>. '
-   'Chapman & Hall/CRC. https://doi.org/10.1201/9780429246593')
+if not SIN_IC:
+    op('ref. Efron', referencia, 'Espitia', 'Efron, B., & Tibshirani, R. J. (1993). <i>An introduction to the bootstrap</i>. '
+       'Chapman & Hall/CRC. https://doi.org/10.1201/9780429246593')
 op('ref. Huangfu', referencia, 'Hopp', 'Huangfu, Q., & Hall, J. A. J. (2018). Parallelizing the dual revised simplex '
    'method. <i>Mathematical Programming Computation, 10</i>(1), 119–142. https://doi.org/10.1007/s12532-017-0130-5', True)
 op('ref. Wilcoxon', referencia, 'Zhang, B., Pan, Q., Meng', 'Wilcoxon, F. (1945). Individual comparisons by ranking methods. '
