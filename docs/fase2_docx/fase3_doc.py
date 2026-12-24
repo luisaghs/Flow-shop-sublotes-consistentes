@@ -84,7 +84,7 @@ def fase3(M):
             media, desv, ic, mn, mx, p, mej = F._comparar(g, a[col], col)
             cambio = 100.0 * (media - a[col]) / a[col] if a[col] else float('nan')
             res[col] = dict(media=media, ic=ic, mn=mn, mx=mx, p=p, cambio=cambio)
-            filas.append([nom, n(a[col], d), f'{n(media, d)} ± {n(ic, d)}', f'{n(mn, d)} – {n(mx, d)}',
+            filas.append([nom, n(a[col], d), f'{n(media, d)} ({n(ic[0], d)} – {n(ic[1], d)})', f'{n(mn, d)} – {n(mx, d)}',
                           ('+' if cambio > 0 else '') + n(cambio, 1) + ' %', _p(p)])
         return filas, res
 
@@ -207,7 +207,7 @@ def fase3(M):
               'su fecha de entrega. Todas las diferencias son significativas (Wilcoxon, p < 0,05).'),
         ('tabla', f'Sistema actual (B = {bb}) frente al algoritmo genético con B̄ = 10 en el caso de estudio '
                   f'({nrep_b} réplicas)',
-         ['Indicador', 'Sistema actual', 'AG: media ± IC 95 %', 'AG: mín. – máx.', 'Cambio', 'Valor p'],
+         ['Indicador', 'Sistema actual', 'AG: media (IC 95 % bootstrap BCa)', 'AG: mín. – máx.', 'Cambio', 'Valor p'],
          filas10, {'etiqueta': 'base', 'anchos': [2500, 1150, 1750, 1500, 1000, 938], 'tam': 9,
                    'alineacion': ['l'] + ['c'] * 5}),
         ('p', 'La mejora tiene un costo en troquelado: el algoritmo intercala más referencias en las '

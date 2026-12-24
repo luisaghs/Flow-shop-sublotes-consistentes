@@ -39,6 +39,7 @@ import importlib.util
 import multiprocessing as mp
 
 os.environ.setdefault('MPLBACKEND', 'Agg')
+import numpy as np
 import pandas as pd
 
 try:
@@ -234,12 +235,28 @@ def _md(df):
                      + ['| ' + ' | '.join(str(v) for v in r) + ' |' for r in df.itertuples(index=False)])
 
 
+def _ic_bootstrap(x):
+    """Intervalo de confianza del 95 % de la media por bootstrap BCa (10.000 remuestreos,
+    semilla fija; Efron y Tibshirani, 1993). No supone normalidad y no sale del rango de
+    los datos, de modo que una tardanza nunca da un límite negativo. Si todas las réplicas
+    son iguales, el intervalo es ese valor."""
+    x = np.asarray(x, dtype=float)
+    if stats is None or len(x) < 2:
+        return (float('nan'), float('nan'))
+    if np.ptp(x) == 0:
+        return (x[0], x[0])
+    r = stats.bootstrap((x,), np.mean, n_resamples=10000, method='BCa', random_state=2026,
+                        confidence_level=0.95)
+    return (float(r.confidence_interval.low), float(r.confidence_interval.high))
+
+
 def _comparar(ag, valor_actual, col):
-    """Resumen de las réplicas del AG frente a un valor determinista."""
+    """Resumen de las réplicas del AG frente a un valor determinista. ic es la tupla
+    (límite inferior, límite superior) del intervalo bootstrap BCa de la media."""
     x = ag[col].astype(float)
     n = len(x)
     media, desv = x.mean(), x.std(ddof=1) if n > 1 else 0.0
-    ic = (stats.t.ppf(0.975, n - 1) * desv / n ** 0.5) if (stats and n > 1) else float('nan')
+    ic = _ic_bootstrap(x)
     p = float('nan')
     if stats is not None and n >= 5 and (x - valor_actual).abs().sum() > 0:
         try:
@@ -268,12 +285,16 @@ def analizar(rm, rb):
         filas = []
         for col, nombre in IND:
             media, desv, ic, mn, mx, p, mej = _comparar(g, a6[col], col)
-            filas.append([nombre, _f(a6[col]), f"{_f(media)} ± {_f(ic)}", _f(desv), _f(mn), _f(mx),
+            filas.append([nombre, _f(a6[col]), f"{_f(media)} ({_f(ic[0])} – {_f(ic[1])})", _f(desv), _f(mn), _f(mx),
                           _f(mej) + ' %', '—' if pd.isna(p) else (f'{p:.2g}' if p >= 1e-4 else '< 0,0001')])
-        tab = pd.DataFrame(filas, columns=['Indicador', f'Actual (B = {bb})', f'AG media ± IC 95 %',
+        tab = pd.DataFrame(filas, columns=['Indicador', f'Actual (B = {bb})', 'AG media (IC 95 % bootstrap BCa)',
                                            'Desv.', 'Mín.', 'Máx.', 'Mejora', 'Wilcoxon p'])
+        cero = int((g.suma_T <= 1e-9).sum())
+        ci = stats.binomtest(cero, len(g)).proportion_ci(method='exact') if stats else None
+        nota = (f"Réplicas sin tardanza: {cero} de {len(g)} ({_f(100 * cero / len(g), 0)} %; IC 95 % exacto "
+                f"de Clopper-Pearson: {_f(100 * ci.low, 0)} % – {_f(100 * ci.high, 0)} %)." if ci else '')
         inf += [f"## 1.{'a' if B == 10 else 'b'} Escenario base: sistema actual (B = {bb}) frente al "
-                f"AG con {'B̄ = 10' if B == 10 else f'B = {bb}'} ({len(g)} réplicas)", '', _md(tab), '']
+                f"AG con {'B̄ = 10' if B == 10 else f'B = {bb}'} ({len(g)} réplicas)", '', _md(tab), '', nota, '']
 
     # 2. Descomposición de la mejora (escenario base)
     pasos = [(f'Sistema actual: FIFO por etapa, B = {bb}', a6['pct_tardias'], a6['suma_T'], a6['Cmax'])]
