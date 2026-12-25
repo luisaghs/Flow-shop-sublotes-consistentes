@@ -7,6 +7,7 @@ import re
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lxml import etree
+import pandas as pd
 import trk
 from trk import (w, m, texto, texto_runs, reemplazar, insertar_tras, nuevo_parrafo, insertar_despues,
                  runs_marcado, _ins, _marca, _limpiar_rpr, _runs_texto, _set_prop)
@@ -178,13 +179,14 @@ def parrafo_makespan():
                        'referencias, cantidades y fechas sorteadas dentro de los rangos del caso de estudio: cinco de '
                        'dificultad similar al caso y cinco más exigentes. Cada combinación se corrió tres veces por '
                        'cartera, con semillas distintas a las de la calibración y el mismo esfuerzo de cómputo. Ninguna '
-                       'combinación resultó significativamente mejor que las demás (Friedman, p = 0,17) y la '
-                       'combinación seleccionada no difiere significativamente de ninguna (Wilcoxon con corrección de '
-                       'Holm, p ≥ 0,22). En las carteras de dificultad similar su tardanza promedio fue de 51,2 h, '
-                       'frente a 50,8 h de la mejor, y en las exigentes de 237,6 h frente a 218,8 h. Por lo tanto, el '
-                       'desempeño del algoritmo es estable dentro de la región de parámetros calibrada, aunque la '
-                       'ventaja de la combinación elegida en el caso de estudio no se mantiene en otras carteras, donde '
-                       'la probabilidad de mutación de 0,3 tuvo un desempeño ligeramente mejor (Anexo C).', rpr_de(p))
+                       'combinación obtuvo la menor tardanza en todas las carteras: el mejor resultado se repartió entre '
+                       'seis de las siete combinaciones, y la seleccionada no fue la mejor en ninguna. En promedio, la '
+                       'tardanza total varió entre 134,8 y 150,8 h y el makespan entre 546,0 y 549,8 h; la combinación '
+                       'seleccionada obtuvo 144,4 h y 547,8 h, es decir, 9,6 h más de tardanza y 1,9 h más de makespan '
+                       'que la mejor. En las carteras de dificultad similar al caso de estudio su tardanza promedio fue '
+                       'de 51,2 h, frente a 50,8 h de la mejor. Por lo tanto, la combinación seleccionada mantiene un '
+                       'desempeño cercano al de las demás en carteras distintas a la del caso de estudio, aunque su '
+                       'ventaja en la calibración no se repite en ellas (Anexo C).', rpr_de(p))
     q.addnext(q2)
 
 
@@ -326,8 +328,8 @@ def limitaciones():
               'transferir y controlar cada sublote.'),
         ('h', 'Trabajos futuros'),
         ('p', 'Como trabajo futuro se propone evaluar el modelo con carteras reales de otros periodos '
-              'de la empresa y, si su perfil es más exigente que el del caso de estudio, recalibrar la probabilidad '
-              'de mutación, e incorporar tiempos de proceso variables, la '
+              'de la empresa y, si su perfil es más exigente que el del caso de estudio, recalibrar los parámetros del '
+              'algoritmo, e incorporar tiempos de proceso variables, la '
               'disponibilidad inicial de las máquinas y la llegada de órdenes durante el horizonte, de modo que la '
               'programación pueda actualizarse en la planta. También se propone incluir en el objetivo el costo de '
               'manejar más sublotes, para decidir entre 10 y 15 sublotes por orden, y llevar la herramienta a la '
@@ -524,35 +526,39 @@ def tablas_anexo_c():
                          'p = 0,012). La combinación 150 / 0,9 / 0,5 es la de menor makespan promedio (597,3 h) entre '
                          'las 27.', rpr_de(ref))
     vacio3 = nuevo_parrafo(None, None, None)
-    c5 = leyenda('5', 'Robustez de la calibración en diez carteras nuevas (30.000 cromosomas por corrida, 3 réplicas '
-                 'por cartera).')
-    t5 = tabla(['Combinación (P / pc / pm)', 'Puesto en calibración', 'Puesto medio en carteras nuevas',
-                'ΣTj carteras similares (h)', 'ΣTj carteras exigentes (h)', 'Cmax (h)'],
-               [['150 / 0,8 / 0,3', '5', '3,37', '50,8', '218,8', '546,4'],
-                ['150 / 0,9 / 0,3', '4', '3,70', '53,5', '226,3', '546,1'],
-                ['100 / 0,9 / 0,3', '2', '3,83', '50,9', '229,8', '546,0'],
-                ['50 / 0,9 / 0,3', '21', '3,93', '61,3', '240,3', '549,8'],
-                ['100 / 0,8 / 0,3', '14', '4,00', '57,0', '232,9', '549,8'],
-                ['150 / 0,9 / 0,5 (seleccionada)', '1', '4,27', '51,2', '237,6', '547,8'],
-                ['150 / 0,9 / 0,1', '3', '4,90', '55,3', '238,5', '549,5']])
-    nota2 = nuevo_parrafo(ref, 'Las carteras conservan la planta del caso de estudio (etapas, máquinas, tiempos '
-                          'estándar y alistamiento) y sortean la referencia de cada orden entre las siete del '
-                          'catálogo, la cantidad entre 210 y 768 docenas, la liberación en las tres primeras semanas y '
-                          'la ventana de entrega entre 266 y 554 h. Las ventanas se escalaron para que la regla EDD con '
-                          '10 sublotes dejara cerca de 100 h de tardanza en las carteras similares, como en el caso de '
-                          'estudio, y cerca de 300 h en las exigentes. En cada bloque (cartera y semilla) las siete '
-                          'combinaciones se ordenaron por tardanza total y makespan; un puesto medio de 4 corresponde '
-                          'a combinaciones equivalentes. Friedman: χ² = 9,03, p = 0,172. Spearman entre el puesto de la '
-                          'calibración y el de las carteras nuevas: ρ = −0,29, p = 0,535. Las carteras, las 210 '
-                          'corridas y las pruebas pareadas se encuentran en el anexo digital (4_Calibracion).',
-                          rpr_de(ref))
+    ruta_rob = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'fase2', 'salida_robustez')
+
+    def tabla_robustez(archivo):
+        df = pd.read_csv(os.path.join(ruta_rob, archivo), encoding='utf-8-sig').set_index('Cartera')
+        enc = ['Cartera'] + [c for c in df.columns]
+        filas = []
+        for k, fila in df.iterrows():
+            m = fila.min()
+            filas.append([k] + [('<b>{}</b>' if abs(v - m) < 1e-9 else '{}').format(f'{v:.1f}'.replace('.', ','))
+                                for v in fila])
+        return tabla(enc, filas)
+
+    c5 = leyenda('5', 'Tardanza total promedio (h) de cada combinación (P / pc / pm) en las diez carteras nuevas.')
+    t5 = tabla_robustez('tabla_tardanza.csv')
+    vacio4 = nuevo_parrafo(None, None, None)
+    c6 = leyenda('6', 'Makespan promedio (h) de cada combinación (P / pc / pm) en las diez carteras nuevas.')
+    t6 = tabla_robustez('tabla_makespan.csv')
+    nota2 = nuevo_parrafo(ref, 'Cada valor es el promedio de tres réplicas (semillas 4001 a 4003, 30.000 cromosomas por '
+                          'corrida); en negrita, el menor valor de cada fila. La primera columna de resultados es la '
+                          'combinación seleccionada en la calibración. Las carteras conservan la planta del caso de '
+                          'estudio (etapas, máquinas, tiempos estándar y alistamiento) y sortean la referencia de cada '
+                          'orden entre las siete del catálogo, la cantidad entre 210 y 768 docenas, la liberación en '
+                          'las tres primeras semanas y la ventana de entrega entre 266 y 554 h. Las ventanas se '
+                          'escalaron para que la regla EDD con 10 sublotes dejara cerca de 100 h de tardanza en las '
+                          'carteras similares, como en el caso de estudio, y cerca de 300 h en las exigentes. Las '
+                          'carteras y las 210 corridas se encuentran en el anexo digital (4_Calibracion).', rpr_de(ref))
     prev = tbl2
-    for e in (vacio, c3, t3, vacio2, c4, t4, nota, vacio3, c5, t5, nota2):
+    for e in (vacio, c3, t3, vacio2, c4, t4, nota, vacio3, c5, t5, vacio4, c6, t6, nota2):
         prev.addnext(e)
         prev = e
 
 
-op('Tablas C3, C4 y C5', tablas_anexo_c)
+op('Tablas C3 a C6', tablas_anexo_c)
 
 arbol.write(DOC, xml_declaration=True, encoding='UTF-8', standalone=True)
 print('HECHOS', len(hechos))

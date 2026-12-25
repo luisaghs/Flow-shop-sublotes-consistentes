@@ -25,10 +25,9 @@ se usaron para calibrar:
     30.000 / población, sin parada anticipada) y la misma semilla de población
     (la mejor regla de despacho).
 
-Análisis: en cada bloque (cartera × semilla) se ordenan las 7 combinaciones por
-(ΣTj, Cmax); prueba de Friedman sobre los puestos, puesto medio de cada
-combinación, brecha de ΣTj frente a la mejor combinación del mismo bloque, y comparación pareada (Wilcoxon, Holm) de la
-combinación elegida frente a las demás.
+Análisis: tardanza total y makespan promedio de las 3 réplicas de cada
+combinación en cada cartera, con el promedio de las carteras similares, de las
+exigentes y el general.
 
 Uso:
   python robustez_calibracion.py generar  ruta/modelo.py ruta/BD_HFS.xlsx
@@ -52,10 +51,6 @@ import multiprocessing as mp
 import numpy as np
 import pandas as pd
 
-try:
-    from scipy import stats
-except ImportError:
-    stats = None
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'salida_robustez')
 PRESUPUESTO = 30000
@@ -265,80 +260,42 @@ def _f(x, d=1):
     return '—' if pd.isna(x) else f"{x:,.{d}f}".replace(',', '§').replace('.', ',').replace('§', '.')
 
 
-def _p(p):
-    return '< 0,001' if p < 0.001 else _f(p, 3)
-
-
 def analizar():
+    """Tardanza total y makespan promedio (3 réplicas) de cada combinación en cada cartera."""
     df = pd.read_csv(os.path.join(DIR, 'corridas.csv'))
     _, nivel = leer_carteras()
-    df['nivel'] = df['cartera'].map(nivel)
     df['comb'] = [_etq(*t) for t in zip(df.poblacion, df.prob_cruce, df.prob_mutacion)]
-    orden_cal = {_etq(*c[:3]): c[3] for c in COMBINACIONES}
-    df['Z'] = 1000.0 * df['suma_T'] + df['Cmax']
-    df['bloque'] = df['cartera'] + '_' + df['semilla'].astype(str)
-    df['brecha'] = df['suma_T'] - df.groupby('bloque')['suma_T'].transform('min')
-    df['puesto'] = df.groupby('bloque')['Z'].rank(method='average')
-    completos = df.groupby('bloque')['comb'].transform('nunique') == len(COMBINACIONES)
-    d = df[completos]
-
-    res = d.groupby('comb').agg(puesto_cal=('comb', lambda s: orden_cal[s.iloc[0]]),
-                                puesto_medio=('puesto', 'mean'), brecha=('brecha', 'mean'),
-                                T_similar=('suma_T', lambda s: s[d.loc[s.index, 'nivel'] == 'similar'].mean()),
-                                T_exigente=('suma_T', lambda s: s[d.loc[s.index, 'nivel'] == 'exigente'].mean()),
-                                Cmax=('Cmax', 'mean'),
-                                primeros=('puesto', lambda s: int((s <= 1.0).sum()))).reset_index()
-    res = res.sort_values('puesto_medio')
-    res['puesto_prueba'] = range(1, len(res) + 1)
-    res.to_csv(os.path.join(DIR, 'resumen_robustez.csv'), index=False, encoding='utf-8-sig')
-
-    tabla = d.pivot_table(index='bloque', columns='comb', values='puesto')
-    fr = stats.friedmanchisquare(*[tabla[c] for c in tabla.columns])
-    rho = stats.spearmanr(res['puesto_cal'], res['puesto_prueba'])
+    orden = [_etq(*c[:3]) for c in COMBINACIONES]
     elegida = _etq(*ELEGIDA)
-    pz = d.pivot_table(index='bloque', columns='comb', values='Z')
-    comps = []
-    for c in pz.columns:
-        if c == elegida:
-            continue
-        dif = pz[elegida] - pz[c]
-        p = stats.wilcoxon(dif, zero_method='zsplit').pvalue if (dif != 0).any() else 1.0
-        comps.append({'comb': c, 'mejor_elegida': int((dif < 0).sum()), 'empates': int((dif == 0).sum()),
-                      'peor_elegida': int((dif > 0).sum()), 'p': p})
-    comps = pd.DataFrame(comps).sort_values('p').reset_index(drop=True)
-    m = len(comps)
-    ajust, prev = [], 0.0
-    for k, p in enumerate(comps['p']):              # Holm
-        prev = max(prev, min(1.0, (m - k) * p))
-        ajust.append(prev)
-    comps['p_holm'] = ajust
-    comps.to_csv(os.path.join(DIR, 'comparaciones_elegida.csv'), index=False, encoding='utf-8-sig')
-    resumen_c = pd.read_csv(os.path.join(DIR, 'carteras_resumen.csv'))
-
     L = ['# Robustez de la calibración en carteras nuevas', '',
-         f'Corridas analizadas: {len(d)} ({d.bloque.nunique()} bloques cartera × semilla, '
-         f'{len(COMBINACIONES)} combinaciones). Esfuerzo: {PRESUPUESTO} cromosomas por corrida.', '',
-         '## Carteras', '',
-         '| Cartera | Nivel | Docenas | Factor de ventana | ΣTj EDD (h) | ΣTj FIFO (h) |', '|---|---|---|---|---|---|']
-    for r in resumen_c.itertuples():
-        L.append(f'| {r.cartera} | {r.nivel} | {_f(r.docenas_total, 0)} | {_f(r.factor_ventana, 3)} | '
-                 f'{_f(r.T_EDD)} | {_f(r.T_FIFO)} |')
-    L += ['', '## Resultado por combinación', '',
-          '| Combinación (P / pc / pm) | Puesto en la calibración | Puesto medio en la prueba | '
-          'Puesto en la prueba | Veces primera | ΣTj similares (h) | ΣTj exigentes (h) | Cmax (h) | '
-          'Brecha ΣTj frente a la mejor del bloque (h) |',
-          '|---|---|---|---|---|---|---|---|---|']
-    for r in res.itertuples():
-        L.append(f'| {r.comb} | {r.puesto_cal} | {_f(r.puesto_medio, 2)} | {r.puesto_prueba} | {r.primeros} | '
-                 f'{_f(r.T_similar)} | {_f(r.T_exigente)} | {_f(r.Cmax)} | {_f(r.brecha)} |')
-    L += ['', f'- Friedman sobre los puestos: χ² = {_f(fr.statistic, 2)}, p = {_p(fr.pvalue)}.',
-          f'- Spearman entre el puesto de la calibración y el de la prueba: ρ = {_f(rho.statistic, 2)}, '
-          f'p = {_p(rho.pvalue)}.', '',
-          f'## {elegida} frente a las demás (Wilcoxon pareado por bloque sobre Z, Holm)', '',
-          '| Combinación | Elegida mejor | Empates | Elegida peor | p | p (Holm) |', '|---|---|---|---|---|---|']
-    for r in comps.itertuples():
-        L.append(f'| {r.comb} | {r.mejor_elegida} | {r.empates} | {r.peor_elegida} | {_p(r.p)} | {_p(r.p_holm)} |')
-    open(os.path.join(DIR, 'informe_robustez.md'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+         f'Promedio de {len(SEMILLAS)} réplicas por cartera y combinación (semillas {SEMILLAS[0]}–{SEMILLAS[-1]}, '
+         f'{PRESUPUESTO} cromosomas por corrida). En negrita, el menor valor de cada cartera. '
+         f'Combinación seleccionada en la calibración: {elegida}.', '']
+    for col, nombre, arch in (('suma_T', 'Tardanza total ΣTj (h)', 'tabla_tardanza.csv'),
+                              ('Cmax', 'Makespan Cmax (h)', 'tabla_makespan.csv')):
+        t = df.pivot_table(index='cartera', columns='comb', values=col)[orden]
+        sim = [k for k in t.index if nivel[k] == 'similar']
+        exi = [k for k in t.index if nivel[k] == 'exigente']
+        t.index = [f'{k} ({nivel[k]})' for k in t.index]
+        t.loc['Promedio similares'] = t.iloc[:len(sim) + len(exi)].loc[[f'{k} (similar)' for k in sim]].mean()
+        t.loc['Promedio exigentes'] = t.loc[[f'{k} (exigente)' for k in exi]].mean()
+        t.loc['Promedio general'] = t.iloc[:len(sim) + len(exi)].mean()
+        t.round(4).to_csv(os.path.join(DIR, arch), encoding='utf-8-sig', index_label='Cartera')
+        L += [f'## {nombre}', '', '| Cartera | ' + ' | '.join(orden) + ' |', '|---' * (len(orden) + 1) + '|']
+        for k, fila in t.iterrows():
+            m = fila.min()
+            L.append(f'| {k} | ' + ' | '.join(f'**{_f(v)}**' if abs(v - m) < 1e-9 else _f(v)
+                                                for v in fila) + ' |')
+        cuerpo = t.iloc[:len(sim) + len(exi)]
+        mejores = cuerpo.idxmin(axis=1).value_counts()
+        prom = t.loc['Promedio general']
+        L += ['', f'- Menor valor por cartera: ' + ', '.join(f'{c} en {n}' for c, n in mejores.items()) + '.',
+              f'- Promedio general: de {_f(prom.min())} a {_f(prom.max())}; la combinación seleccionada, '
+              f'{_f(prom[elegida])} (diferencia con la mejor: {_f(prom[elegida] - prom.min())}).', '']
+    for viejo in ('resumen_robustez.csv', 'comparaciones_elegida.csv'):
+        if os.path.isfile(os.path.join(DIR, viejo)):
+            os.remove(os.path.join(DIR, viejo))
+    open(os.path.join(DIR, 'informe_robustez.md'), 'w', encoding='utf-8').write('\n'.join(L))
     print('\n'.join(L))
 
 
