@@ -5,7 +5,8 @@ ANOVA CON TRANSFORMACIÓN DE RANGOS ALINEADOS (ART ANOVA) DEL DISEÑO FACTORIAL
 
 Prueba no paramétrica de los efectos principales Y de las interacciones del diseño
 factorial 3³ de la calibración (Wobbrock, Findlater, Gergle y Higgins, 2011). Se usa
-porque los residuos del ANOVA no son normales y Kruskal-Wallis no evalúa interacciones.
+porque los residuos del ANOVA no son normales; a diferencia de las pruebas por factor,
+evalúa también las interacciones.
 
 Procedimiento, para cada efecto (factor, interacción doble o triple):
   1. Residuo de cada corrida: tardanza menos la media de su celda (combinación).

@@ -35,9 +35,9 @@ ANOVA sobre tardanza total ΣTj:
 | Total | 87228.1896 | 134 | — | — | — |
 
 - Normalidad de residuos (Shapiro-Wilk): W = 0.9750, p = 0.01362.
-- Población: Levene p = 0.05892; Kruskal-Wallis H = 20.954, p = 2.817e-05.
-- Prob. de cruce: Levene p = 0.08998; Kruskal-Wallis H = 4.596, p = 0.1005.
-- Prob. de mutación: Levene p = 1.158e-05; Kruskal-Wallis H = 27.969, p = 8.446e-07.
+- Población: Levene p = 0.05892.
+- Prob. de cruce: Levene p = 0.08998.
+- Prob. de mutación: Levene p = 1.158e-05.
 
 ## Selección combinada
 

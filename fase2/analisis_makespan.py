@@ -7,8 +7,8 @@ Repite sobre el makespan (Cmax) el análisis que el documento hace sobre la tard
 total, con las mismas 135 corridas del diseño factorial 3³ (no se corre nada nuevo):
   * ANOVA con efectos principales e interacciones dobles (como la Tabla 11).
   * Supuestos: Shapiro-Wilk sobre los residuos y Levene por factor.
-  * Kruskal-Wallis por factor y ANOVA con rangos alineados (ART), que no suponen
-    normalidad; el ART evalúa también las interacciones.
+  * ANOVA con rangos alineados (ART), que no supone normalidad y evalúa también
+    las interacciones.
   * Posición de cada combinación según el makespan promedio.
 
 Uso (desde la carpeta principal del proyecto):  python fase2/analisis_makespan.py
@@ -41,11 +41,9 @@ def main():
                 'valor p': stats.shapiro(residuos).pvalue}]
     for f in fac:
         grupos = [g[Y].values for _, g in df.groupby(f)]
-        lev, kw = stats.levene(*grupos), stats.kruskal(*grupos)
+        lev = stats.levene(*grupos)
         pruebas.append({'Prueba': 'Levene', 'Factor': CAL.NOMBRE_FACTOR[f], 'Estadístico': lev.statistic,
                         'valor p': lev.pvalue})
-        pruebas.append({'Prueba': 'Kruskal-Wallis', 'Factor': CAL.NOMBRE_FACTOR[f], 'Estadístico': kw.statistic,
-                        'valor p': kw.pvalue})
     pruebas = pd.DataFrame(pruebas)
     pruebas.to_csv(os.path.join(DIR, 'pruebas_Cmax.csv'), index=False, encoding='utf-8-sig')
 
@@ -60,7 +58,7 @@ def main():
     with pd.option_context('display.float_format', lambda v: f'{v:.4g}', 'display.width', 140):
         print('ANOVA del makespan (efectos principales e interacciones dobles)')
         print(tabla.to_string(index=False))
-        print('\nSupuestos y Kruskal-Wallis')
+        print('\nSupuestos del ANOVA')
         print(pruebas.to_string(index=False))
         print('\nART ANOVA del makespan')
         print(art.to_string(index=False))

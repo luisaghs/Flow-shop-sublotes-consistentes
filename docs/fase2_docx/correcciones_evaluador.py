@@ -153,13 +153,14 @@ cambio(P_ART,
        'Sin embargo, no se cumplen todos los supuestos del ANOVA: los residuos no siguen una distribución normal '
        '(Shapiro-Wilk, p = 0,014) y las varianzas no son homogéneas entre los niveles de probabilidad de mutación '
        '(Levene, p < 0,05). Por esto, los resultados se verificaron con un ANOVA con transformación de rangos '
-       'alineados (ART; Wobbrock et al., 2011), que no supone normalidad y, a diferencia de la prueba de '
-       'Kruskal-Wallis, evalúa también las interacciones. El ART confirma el efecto de la población (p < 0,001), de '
+       'alineados (ART; Wobbrock et al., 2011), que no supone normalidad y evalúa tanto los efectos principales '
+       'como las interacciones. El ART confirma el efecto de la población (p < 0,001), de '
        'la probabilidad de mutación (p < 0,001) y de la probabilidad de cruce (p = 0,012), esta última con el menor '
        'efecto de los tres, así como la interacción entre población y probabilidad de mutación (p < 0,001); las demás '
        'interacciones no son significativas.')
 cambio(P_ART, 'Los resultados de las 27 combinaciones y las pruebas de Levene y Kruskal-Wallis se presentan en el '
-       'Anexo C.', 'Los resultados de las 27 combinaciones, las pruebas por factor y el ART se presentan en el Anexo C.')
+       'Anexo C.', 'Los resultados de las 27 combinaciones, las pruebas de supuestos y el ART se presentan en el '
+       'Anexo C.')
 
 
 def parrafo_makespan():
@@ -498,17 +499,36 @@ def tablas_anexo_c():
                 ['Error', '108', '', '']])
     vacio2 = nuevo_parrafo(None, None, None)
     c4 = leyenda('4', 'Análisis del makespan en el diseño factorial (valores p).')
-    t4 = tabla(['Fuente de variación', 'ANOVA', 'ART', 'Kruskal-Wallis'],
-               [['Población', '< 0,001', '< 0,001', '< 0,001'], ['Prob. de cruce', '0,017', '0,014', '0,100'],
-                ['Prob. de mutación', '< 0,001', '< 0,001', '< 0,001'],
-                ['Población × Prob. de cruce', '0,140', '0,078', '—'],
-                ['Población × Prob. de mutación', '0,045', '0,038', '—'],
-                ['Prob. de cruce × Prob. de mutación', '0,752', '0,646', '—']])
+    t4 = tabla(['Fuente de variación', 'ANOVA', 'ART'],
+               [['Población', '< 0,001', '< 0,001'], ['Prob. de cruce', '0,017', '0,014'],
+                ['Prob. de mutación', '< 0,001', '< 0,001'],
+                ['Población × Prob. de cruce', '0,140', '0,078'],
+                ['Población × Prob. de mutación', '0,045', '0,038'],
+                ['Prob. de cruce × Prob. de mutación', '0,752', '0,646']])
     ref = buscar('Los tiempos de procesamiento se obtuvieron mediante un estudio de tiempos')
     nota = nuevo_parrafo(ref, 'En el makespan los residuos del ANOVA siguen una distribución normal (Shapiro-Wilk, '
                          'p = 0,45) y las varianzas no son homogéneas entre los niveles de población (Levene, '
                          'p = 0,012). La combinación 150 / 0,9 / 0,5 es la de menor makespan promedio (597,3 h) entre '
                          'las 27.', rpr_de(ref))
+    t2 = tabla(['Prueba', 'Factor', 'Valor p'],
+               [['Shapiro-Wilk (residuos)', '—', '0,014'], ['Levene', 'Población', '0,059'],
+                ['Levene', 'Prob. de cruce', '0,090'], ['Levene', 'Prob. de mutación', '< 0,001']])
+    for tr in tbl2.findall(w('tr')):
+        trpr = tr.find(w('trPr'))
+        if trpr is None:
+            trpr = etree.Element(w('trPr'))
+            tr.insert(0, trpr)
+        trpr.append(_marca('del'))
+        for r in list(tr.iter(w('r'))):
+            if r.getparent().tag not in (w('ins'), w('del')):
+                trk._a_borrado(r)
+    reemplazar(cap2, 'Pruebas de Levene y Kruskal-Wallis por factor.',
+               'Pruebas de supuestos del ANOVA de la tardanza total.')
+    # la tabla nueva va antes de la eliminada, separadas por un párrafo cuya marca también se elimina
+    sep = etree.Element(w('p'))
+    etree.SubElement(etree.SubElement(sep, w('pPr')), w('rPr')).append(_marca('del'))
+    tbl2.addprevious(t2)
+    tbl2.addprevious(sep)
     prev = tbl2
     for e in (vacio, c3, t3, vacio2, c4, t4, nota):
         prev.addnext(e)

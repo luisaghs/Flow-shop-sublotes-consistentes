@@ -20,7 +20,7 @@ combinaciones) sobre la instancia real de BD_HFS.xlsx:
     lexicográfico (primero ΣTj, luego Cmax).
   * Análisis: ANOVA (efectos principales e interacciones dobles), gráficos de
     medias con intervalos LSD al 95 %, supuestos (Shapiro-Wilk, Levene),
-    Kruskal-Wallis y comparación pareada (Wilcoxon) con la configuración actual.
+    y comparación pareada (Wilcoxon) con la configuración actual.
 
 Experimento 2 — criterio de parada: con la configuración seleccionada se compara la
 parada tras 50 y 100 generaciones sin mejora (10 réplicas, semillas 1101 a 1110)
@@ -256,9 +256,9 @@ def experimento_parada(ruta_modelo, ruta_bd, dir_salida, config, replicas, proce
 # Respuesta principal : ΣTj [h] (ANOVA, gráficos de medias).
 # Respuesta secundaria: RPD del Cmax respecto al mejor Cmax entre las corridas
 #                       con la mejor ΣTj.
-# Pruebas de rangos   : Kruskal-Wallis y Wilcoxon sobre Z = PESO·ΣTj + Cmax. Como
-#                       solo usan el orden de los datos, ordenar por Z equivale a
-#                       ordenar lexicográficamente (primero ΣTj, luego Cmax).
+# Prueba de rangos    : Wilcoxon sobre Z = PESO·ΣTj + Cmax. Como solo usa el orden
+#                       de los datos, ordenar por Z equivale a ordenar
+#                       lexicográficamente (primero ΣTj, luego Cmax).
 
 TOL = 1e-3
 ETIQUETA = {'suma_T': 'ΣTj promedio (h)', 'Cmax': 'Cmax promedio (h)'}
@@ -445,7 +445,7 @@ def _seccion_diseno(dis, inst, dir_salida, informe):
                 "", "Combinaciones ordenadas por ΣTj promedio y luego por Cmax promedio (10 primeras):", "",
                 _md(res.drop(columns=['Gen']).head(10).rename(columns=NOMBRES_RESUMEN), 3), ""]
     significativos = set()
-    est = {'respuesta': y, 'p_anova': {}, 'p_kruskal': {}, 'p_levene': {}, 'p_shapiro': None}
+    est = {'respuesta': y, 'p_anova': {}, 'p_levene': {}, 'p_shapiro': None}
     if dis.groupby(factores).size().nunique() == 1:
         tabla, mse, gl_err, residuos = anova_balanceado(dis, factores, y=y)
         tabla.to_csv(os.path.join(dir_salida, f'anova{suf}.csv'), index=False, encoding='utf-8-sig')
@@ -466,10 +466,8 @@ def _seccion_diseno(dis, inst, dir_salida, informe):
                            f"p = {sw.pvalue:.4g}.")
             for f in factores:
                 lev = stats.levene(*[g[y].values for _, g in dis.groupby(f)])
-                kw = stats.kruskal(*[g[y].values for _, g in dis.groupby(f)])
-                est['p_levene'][f], est['p_kruskal'][f] = float(lev.pvalue), float(kw.pvalue)
-                informe.append(f"- {NOMBRE_FACTOR[f]}: Levene p = {lev.pvalue:.4g}; "
-                               f"Kruskal-Wallis H = {kw.statistic:.3f}, p = {kw.pvalue:.4g}.")
+                est['p_levene'][f] = float(lev.pvalue)
+                informe.append(f"- {NOMBRE_FACTOR[f]}: Levene p = {lev.pvalue:.4g}.")
             informe.append("")
     return res, y, significativos, est
 
