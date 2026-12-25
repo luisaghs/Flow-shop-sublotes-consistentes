@@ -182,41 +182,6 @@ cambio('Se adoptan 100 generaciones sin mejora', 'La mejora es significativa de 
        'que en la tardanza no lo es (p = 0,5); como el objetivo minimiza primero la tardanza y luego el makespan, se '
        'prefiere el criterio de 100 generaciones.')
 
-
-def apartado_robustez():
-    tras = buscar('Se adoptan 100 generaciones sin mejora')
-    titulo = next(q for q in P if texto(q).strip() == 'Calibración de los parámetros' and estilo(q) == '')
-    cuerpo = buscar(P_ART)
-    rp = rpr_de(cuerpo)
-    bloques = [
-        nuevo_parrafo(titulo, 'Robustez de los parámetros calibrados', rpr_de(titulo)),
-        nuevo_parrafo(cuerpo, 'La calibración se realizó con la cartera del caso de estudio, por lo que se verificó que '
-                      'la combinación elegida no dependiera de ella. Para ello se generaron diez carteras nuevas de '
-                      'diez órdenes con la misma planta (etapas, máquinas, tiempos estándar y alistamiento), sorteando '
-                      'la referencia, la cantidad, la liberación y la fecha de entrega de cada orden dentro de los '
-                      'rangos del caso de estudio. Cinco carteras tienen una dificultad similar a la del caso, en el '
-                      'que la regla EDD deja cerca de 100 h de tardanza, y cinco son más exigentes, con cerca de 300 h.',
-                      rp),
-        nuevo_parrafo(cuerpo, 'En estas carteras se evaluaron las cinco mejores combinaciones de la Tabla 12 y, como '
-                      'referencia, dos combinaciones intermedias del diseño factorial (puestos 14 y 21), con tres '
-                      'réplicas por cartera, semillas distintas a las de la calibración (4001 a 4003) y el mismo '
-                      'esfuerzo de cómputo (30.000 cromosomas por corrida).', rp),
-        nuevo_parrafo(cuerpo, 'La Tabla C5 del Anexo C resume los resultados y las Tablas C6 y C7 los presentan por '
-                      'cartera. Ninguna combinación obtuvo la menor tardanza en todas las carteras: el mejor resultado '
-                      'se repartió entre seis de las siete, y la seleccionada no fue la mejor en ninguna. En promedio, '
-                      'la tardanza total varió entre 134,8 y 150,8 h y el makespan entre 546,0 y 549,8 h; la '
-                      'combinación seleccionada obtuvo 144,4 h y 547,8 h, es decir, 9,6 h más de tardanza y 1,9 h más '
-                      'de makespan que la mejor. En las carteras de dificultad similar al caso de estudio su tardanza '
-                      'promedio fue de 51,2 h, frente a 50,8 h de la mejor.', rp),
-        nuevo_parrafo(cuerpo, 'Por lo tanto, la combinación seleccionada mantiene un desempeño cercano al de las demás '
-                      'en carteras distintas a la del caso de estudio, aunque la ventaja que mostró en la calibración '
-                      'no se repite en ellas.', rp),
-    ]
-    insertar_despues(tras, bloques)
-
-
-op('apartado de robustez', apartado_robustez)
-
 # =============================================================== 4.3 evaluación frente al sistema actual
 if SIN_IC:
     cambio('Para cada indicador se reportan la media', 'la media, el intervalo de confianza del 95%, el mínimo y el '
@@ -335,9 +300,9 @@ def limitaciones():
     rp = rpr_de(conc)
     bloques = [
         ('h', 'Limitaciones'),
-        ('p', 'Los resultados deben leerse con las siguientes limitaciones. Primero, el caso de estudio es una sola '
-              'cartera de diez órdenes: los parámetros del algoritmo se calibraron con ella y su robustez se comprobó '
-              'en carteras generadas a partir de la planta, no en carteras reales de otros periodos. Segundo, los tiempos de '
+        ('p', 'Los resultados deben leerse con las siguientes limitaciones. Primero, el trabajo se basa en una sola '
+              'cartera de diez órdenes: los parámetros del algoritmo se calibraron y se evaluaron sobre ella, y los '
+              'escenarios de mayor exigencia son la única prueba en condiciones distintas. Segundo, los tiempos de '
               'proceso son determinísticos e iguales al tiempo estándar, sin fallas, mantenimientos ni ausentismo, y '
               'todas las máquinas están libres al inicio del horizonte.'),
         ('p', 'Tercero, el sistema actual se representó con un modelo (regla FIFO y órdenes divididas en seis partes '
@@ -347,9 +312,8 @@ def limitaciones():
               'Por último, el número de sublotes se limitó a diez por razones logísticas, sin modelar el costo de '
               'transferir y controlar cada sublote.'),
         ('h', 'Trabajos futuros'),
-        ('p', 'Como trabajo futuro se propone evaluar el modelo con carteras reales de otros periodos '
-              'de la empresa y, si su perfil es más exigente que el del caso de estudio, recalibrar los parámetros del '
-              'algoritmo, e incorporar tiempos de proceso variables, la '
+        ('p', 'Como trabajo futuro se propone evaluar el modelo con otras carteras de órdenes de la empresa, separando '
+              'las instancias de calibración de las de evaluación, e incorporar tiempos de proceso variables, la '
               'disponibilidad inicial de las máquinas y la llegada de órdenes durante el horizonte, de modo que la '
               'programación pueda actualizarse en la planta. También se propone incluir en el objetivo el costo de '
               'manejar más sublotes, para decidir entre 10 y 15 sublotes por orden, y llevar la herramienta a la '
@@ -545,62 +509,13 @@ def tablas_anexo_c():
                          'p = 0,45) y las varianzas no son homogéneas entre los niveles de población (Levene, '
                          'p = 0,012). La combinación 150 / 0,9 / 0,5 es la de menor makespan promedio (597,3 h) entre '
                          'las 27.', rpr_de(ref))
-    vacio3 = nuevo_parrafo(None, None, None)
-    ruta_rob = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'fase2', 'salida_robustez')
-
-    def tabla_robustez(archivo):
-        df = pd.read_csv(os.path.join(ruta_rob, archivo), encoding='utf-8-sig').set_index('Cartera')
-        enc = ['Cartera'] + [c for c in df.columns]
-        filas = []
-        for k, fila in df.iterrows():
-            m = fila.min()
-            filas.append([k] + [('<b>{}</b>' if abs(v - m) < 1e-9 else '{}').format(f'{v:.1f}'.replace('.', ','))
-                                for v in fila])
-        return tabla(enc, filas)
-
-    comb = pd.read_csv(os.path.join(ruta_rob, 'tabla_tardanza.csv'), encoding='utf-8-sig').columns[1:]
-    puesto = dict(zip(comb, ['1', '2', '3', '4', '5', '14', '21']))
-    tt = pd.read_csv(os.path.join(ruta_rob, 'tabla_tardanza.csv'), encoding='utf-8-sig').set_index('Cartera')
-    tc = pd.read_csv(os.path.join(ruta_rob, 'tabla_makespan.csv'), encoding='utf-8-sig').set_index('Cartera')
-    columnas = [tt.loc['Promedio similares'], tt.loc['Promedio exigentes'], tt.loc['Promedio general'],
-                tc.loc['Promedio general']]
-    filas_res = []
-    for c in comb:
-        celdas = []
-        for col in columnas:
-            v, m = col[c], col.min()
-            txt = f'{v:.1f}'.replace('.', ',')
-            celdas.append(f'<b>{txt}</b>' if abs(v - m) < 1e-9 else txt)
-        etiqueta = c + (' (seleccionada)' if puesto[c] == '1' else '')
-        filas_res.append([etiqueta, puesto[c]] + celdas)
-    intro = nuevo_parrafo(ref, '<b>Robustez de los parámetros calibrados.</b> Las siete combinaciones se evaluaron en diez '
-                          'carteras nuevas de diez órdenes que conservan la planta del caso de estudio (etapas, '
-                          'máquinas, tiempos estándar y alistamiento). En cada cartera se sortearon la referencia de '
-                          'cada orden entre las siete del catálogo, la cantidad entre 210 y 768 docenas, la liberación '
-                          'en las tres primeras semanas y la ventana de entrega entre 266 y 554 h; las ventanas se '
-                          'escalaron para que la regla EDD con 10 sublotes dejara cerca de 100 h de tardanza en las '
-                          'carteras similares (K01 a K05), como en el caso de estudio, y cerca de 300 h en las '
-                          'exigentes (K06 a K10). Cada valor es el promedio de tres réplicas (semillas 4001 a 4003, '
-                          '30.000 cromosomas por corrida) y en negrita se marca el menor valor de cada columna o fila. '
-                          'Las carteras y las 210 corridas se encuentran en el anexo digital (4_Calibracion).',
-                          rpr_de(ref))
-    c5 = leyenda('5', 'Resumen de la robustez de la calibración: promedios por combinación (P / pc / pm).')
-    t5 = tabla(['Combinación', 'Puesto en calibración', 'ΣTj similares (h)', 'ΣTj exigentes (h)', 'ΣTj general (h)',
-                'Cmax general (h)'], filas_res)
-    vacio4 = nuevo_parrafo(None, None, None)
-    c6 = leyenda('6', 'Tardanza total promedio (h) de cada combinación (P / pc / pm) por cartera.')
-    t6 = tabla_robustez('tabla_tardanza.csv')
-    vacio5 = nuevo_parrafo(None, None, None)
-    c7 = leyenda('7', 'Makespan promedio (h) de cada combinación (P / pc / pm) por cartera.')
-    t7 = tabla_robustez('tabla_makespan.csv')
     prev = tbl2
-    vacio6 = nuevo_parrafo(None, None, None)
-    for e in (vacio, c3, t3, vacio2, c4, t4, nota, vacio3, intro, c5, t5, vacio4, c6, t6, vacio5, c7, t7, vacio6):
+    for e in (vacio, c3, t3, vacio2, c4, t4, nota):
         prev.addnext(e)
         prev = e
 
 
-op('Tablas C3 a C7', tablas_anexo_c)
+op('Tablas C3 y C4', tablas_anexo_c)
 
 arbol.write(DOC, xml_declaration=True, encoding='UTF-8', standalone=True)
 print('HECHOS', len(hechos))
