@@ -172,6 +172,20 @@ def parrafo_makespan():
                       'también la de menor makespan promedio (597,3 h), de modo que ambos criterios coinciden en la '
                       'elección (Anexo C).', rpr_de(p))
     p.addnext(q)
+    q2 = nuevo_parrafo(p, 'Como la calibración se realizó con la cartera del caso de estudio, se verificó que la '
+                       'elección no dependiera de ella. Las cinco mejores combinaciones y dos intermedias (puestos 14 '
+                       'y 21) se evaluaron en diez carteras nuevas de diez órdenes, generadas con la misma planta y con '
+                       'referencias, cantidades y fechas sorteadas dentro de los rangos del caso de estudio: cinco de '
+                       'dificultad similar al caso y cinco más exigentes. Cada combinación se corrió tres veces por '
+                       'cartera, con semillas distintas a las de la calibración y el mismo esfuerzo de cómputo. Ninguna '
+                       'combinación resultó significativamente mejor que las demás (Friedman, p = 0,17) y la '
+                       'combinación seleccionada no difiere significativamente de ninguna (Wilcoxon con corrección de '
+                       'Holm, p ≥ 0,22). En las carteras de dificultad similar su tardanza promedio fue de 51,2 h, '
+                       'frente a 50,8 h de la mejor, y en las exigentes de 237,6 h frente a 218,8 h. Por lo tanto, el '
+                       'desempeño del algoritmo es estable dentro de la región de parámetros calibrada, aunque la '
+                       'ventaja de la combinación elegida en el caso de estudio no se mantiene en otras carteras, donde '
+                       'la probabilidad de mutación de 0,3 tuvo un desempeño ligeramente mejor (Anexo C).', rpr_de(p))
+    q.addnext(q2)
 
 
 op('párrafo del makespan', parrafo_makespan)
@@ -299,9 +313,9 @@ def limitaciones():
     rp = rpr_de(conc)
     bloques = [
         ('h', 'Limitaciones'),
-        ('p', 'Los resultados deben leerse con las siguientes limitaciones. Primero, el trabajo se basa en una sola '
-              'cartera de diez órdenes: los parámetros del algoritmo se calibraron y se evaluaron sobre ella, y los '
-              'escenarios de mayor exigencia son la única prueba en condiciones distintas. Segundo, los tiempos de '
+        ('p', 'Los resultados deben leerse con las siguientes limitaciones. Primero, el caso de estudio es una sola '
+              'cartera de diez órdenes: los parámetros del algoritmo se calibraron con ella y su robustez se comprobó '
+              'en carteras generadas a partir de la planta, no en carteras reales de otros periodos. Segundo, los tiempos de '
               'proceso son determinísticos e iguales al tiempo estándar, sin fallas, mantenimientos ni ausentismo, y '
               'todas las máquinas están libres al inicio del horizonte.'),
         ('p', 'Tercero, el sistema actual se representó con un modelo (regla FIFO y órdenes divididas en seis partes '
@@ -311,8 +325,9 @@ def limitaciones():
               'Por último, el número de sublotes se limitó a diez por razones logísticas, sin modelar el costo de '
               'transferir y controlar cada sublote.'),
         ('h', 'Trabajos futuros'),
-        ('p', 'Como trabajo futuro se propone evaluar el modelo con otras carteras de órdenes de la empresa, separando '
-              'las instancias de calibración de las de evaluación, e incorporar tiempos de proceso variables, la '
+        ('p', 'Como trabajo futuro se propone evaluar el modelo con carteras reales de otros periodos '
+              'de la empresa y, si su perfil es más exigente que el del caso de estudio, recalibrar la probabilidad '
+              'de mutación, e incorporar tiempos de proceso variables, la '
               'disponibilidad inicial de las máquinas y la llegada de órdenes durante el horizonte, de modo que la '
               'programación pueda actualizarse en la planta. También se propone incluir en el objetivo el costo de '
               'manejar más sublotes, para decidir entre 10 y 15 sublotes por orden, y llevar la herramienta a la '
@@ -399,9 +414,34 @@ def tablas_anexo_c():
         t = copy.deepcopy(tbl2)
         for tr in t.findall(w('tr')):
             t.remove(tr)
+        n = len(enc)
+        grid = t.find(w('tblGrid'))
+        total = sum(int(g.get(w('w'))) for g in grid.findall(w('gridCol')))
+        if n != len(grid.findall(w('gridCol'))):
+            # primera columna más ancha, el resto repartido por igual
+            primera = int(total * (0.24 if n > 4 else 0.40))
+            anchos = [primera] + [(total - primera) // (n - 1)] * (n - 1)
+            for g in grid.findall(w('gridCol')):
+                grid.remove(g)
+            for a_ in anchos:
+                etree.SubElement(grid, w('gridCol')).set(w('w'), str(a_))
+        else:
+            anchos = [int(g.get(w('w'))) for g in grid.findall(w('gridCol'))]
         for k, valores in enumerate([enc] + filas):
             base = filas_t[0] if k == 0 else filas_t[min(k, len(filas_t) - 1)]
             tr = copy.deepcopy(base)
+            celdas = tr.findall(w('tc'))
+            while len(celdas) < n:                    # copia la última celda
+                nueva = copy.deepcopy(celdas[-1])
+                celdas[-1].addnext(nueva)
+                celdas.append(nueva)
+            for x in celdas[n:]:
+                tr.remove(x)
+            for tc, a_ in zip(tr.findall(w('tc')), anchos):
+                tcw = tc.find(w('tcPr') + '/' + w('tcW'))
+                if tcw is not None:
+                    tcw.set(w('w'), str(a_))
+                    tcw.set(w('type'), 'dxa')
             trpr = tr.find(w('trPr'))
             if trpr is None:
                 trpr = etree.Element(w('trPr'))
@@ -483,13 +523,36 @@ def tablas_anexo_c():
                          'p = 0,45) y las varianzas no son homogéneas entre los niveles de población (Levene, '
                          'p = 0,012). La combinación 150 / 0,9 / 0,5 es la de menor makespan promedio (597,3 h) entre '
                          'las 27.', rpr_de(ref))
+    vacio3 = nuevo_parrafo(None, None, None)
+    c5 = leyenda('5', 'Robustez de la calibración en diez carteras nuevas (30.000 cromosomas por corrida, 3 réplicas '
+                 'por cartera).')
+    t5 = tabla(['Combinación (P / pc / pm)', 'Puesto en calibración', 'Puesto medio en carteras nuevas',
+                'ΣTj carteras similares (h)', 'ΣTj carteras exigentes (h)', 'Cmax (h)'],
+               [['150 / 0,8 / 0,3', '5', '3,37', '50,8', '218,8', '546,4'],
+                ['150 / 0,9 / 0,3', '4', '3,70', '53,5', '226,3', '546,1'],
+                ['100 / 0,9 / 0,3', '2', '3,83', '50,9', '229,8', '546,0'],
+                ['50 / 0,9 / 0,3', '21', '3,93', '61,3', '240,3', '549,8'],
+                ['100 / 0,8 / 0,3', '14', '4,00', '57,0', '232,9', '549,8'],
+                ['150 / 0,9 / 0,5 (seleccionada)', '1', '4,27', '51,2', '237,6', '547,8'],
+                ['150 / 0,9 / 0,1', '3', '4,90', '55,3', '238,5', '549,5']])
+    nota2 = nuevo_parrafo(ref, 'Las carteras conservan la planta del caso de estudio (etapas, máquinas, tiempos '
+                          'estándar y alistamiento) y sortean la referencia de cada orden entre las siete del '
+                          'catálogo, la cantidad entre 210 y 768 docenas, la liberación en las tres primeras semanas y '
+                          'la ventana de entrega entre 266 y 554 h. Las ventanas se escalaron para que la regla EDD con '
+                          '10 sublotes dejara cerca de 100 h de tardanza en las carteras similares, como en el caso de '
+                          'estudio, y cerca de 300 h en las exigentes. En cada bloque (cartera y semilla) las siete '
+                          'combinaciones se ordenaron por tardanza total y makespan; un puesto medio de 4 corresponde '
+                          'a combinaciones equivalentes. Friedman: χ² = 9,03, p = 0,172. Spearman entre el puesto de la '
+                          'calibración y el de las carteras nuevas: ρ = −0,29, p = 0,535. Las carteras, las 210 '
+                          'corridas y las pruebas pareadas se encuentran en el anexo digital (4_Calibracion).',
+                          rpr_de(ref))
     prev = tbl2
-    for e in (vacio, c3, t3, vacio2, c4, t4, nota):
+    for e in (vacio, c3, t3, vacio2, c4, t4, nota, vacio3, c5, t5, nota2):
         prev.addnext(e)
         prev = e
 
 
-op('Tablas C3 y C4', tablas_anexo_c)
+op('Tablas C3, C4 y C5', tablas_anexo_c)
 
 arbol.write(DOC, xml_declaration=True, encoding='UTF-8', standalone=True)
 print('HECHOS', len(hechos))

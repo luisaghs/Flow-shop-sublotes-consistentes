@@ -11,6 +11,7 @@ Todos los archivos de esta carpeta los genera el código; ninguno se edita a man
 | 4. ANOVA en Excel con fórmulas | `python fase2/anova_excel.py` | segundos |
 | 5. ANOVA con rangos alineados (ART), no paramétrico con interacciones | `python fase2/art_anova.py` | segundos |
 | 6. Análisis del makespan (ANOVA, supuestos, Kruskal-Wallis y ART) | `python fase2/analisis_makespan.py` | segundos |
+| 7. Robustez en diez carteras nuevas (7 combinaciones × 10 carteras × 3 réplicas = 210 corridas; resultados en `salida_robustez/`) | `python fase2/robustez_calibracion.py generar final_sc_hfsagls_S2_4.py BD_HFS.xlsx`, luego `correr` con los mismos argumentos y `analizar` | 1 h con 4 procesos |
 
 Los pasos 1 y 2 ejecutan el análisis al terminar. Cada corrida usa una semilla fija
 (diseño: 1001 a 1005; parada: 1101 a 1110), por lo que al repetirlas se obtienen los

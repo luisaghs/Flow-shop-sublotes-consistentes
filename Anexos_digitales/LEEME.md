@@ -14,7 +14,7 @@ editó a mano: cada archivo lo genera el programa de su carpeta.**
 | `1_Datos` | `BD_HFS.xlsx`: órdenes de trabajo, tiempos estándar por máquina y referencia, y calendario laboral | Caso de estudio y datos del modelo |
 | `2_Modelo` | `final_sc_hfsagls_S2_4.py`: lectura de datos, decodificador y algoritmo genético con los parámetros calibrados; al terminar muestra un diagrama de Gantt por etapa y la ruta de la orden de entrega más temprana | Modelo, algoritmo propuesto y diagramas de Gantt |
 | `3_Verificacion` | `verificar_factibilidad.py`: comprueba que las programaciones del algoritmo cumplen todas las restricciones del modelo matemático | Verificación del modelo |
-| `4_Calibracion` | `reglas_por_sublotes.py`, `calibracion_ag.py`, `anova_excel.py`, `verificar_reproduccion.py` y `salida_calibracion/` (reglas según el número de sublotes, 135 corridas del diseño factorial, 20 del criterio de parada, ANOVA, pruebas, figuras e informe; ver su `LEEME.md`) | Calibración de los parámetros |
+| `4_Calibracion` | `reglas_por_sublotes.py`, `calibracion_ag.py`, `anova_excel.py`, `verificar_reproduccion.py` y `salida_calibracion/` (reglas según el número de sublotes, 135 corridas del diseño factorial, 20 del criterio de parada, ANOVA, pruebas, figuras e informe; ver su `LEEME.md`). `robustez_calibracion.py` y `salida_robustez/`: siete combinaciones en diez carteras nuevas (210 corridas) | Calibración de los parámetros y su robustez (Tabla C5) |
 | `5_Validacion` | `validacion_milp.py` y `salida_validacion/`: seis instancias reducidas resueltas de forma exacta (HiGHS) y con el algoritmo | Validación del modelo |
 | `6_Solucion_propuesta` | `solucion_final.py` y `salida_solucion/`: 10 réplicas finales, la mejor solución (semilla 1203), su convergencia y su diagrama de Gantt. `experimentos_revision.py` y `salida_revision/`: el algoritmo con B̄ = 15 y con población inicial sin EDD (10 réplicas cada uno). `Gantt_en_Colab.ipynb`: cuaderno de Google Colab que genera los diagramas de Gantt a partir de la solución guardada | Programación propuesta, B̄ = 15 y mejora frente a EDD |
 | `7_Fase3_Comparacion` | `experimentos_fase3.py` y `salida_fase3/`: 120 corridas del algoritmo, sistema actual y reglas de despacho en cinco escenarios, informe y figura | Comparación con el sistema actual (Fase 3) |
@@ -28,7 +28,9 @@ editó a mano: cada archivo lo genera el programa de su carpeta.**
 | | `anova.csv`, `anova_calibracion_excel.xlsx` | ANOVA de la tardanza total (el Excel lo calcula con fórmulas) |
 | | `art_anova.csv` | ANOVA con rangos alineados (ART): efectos e interacciones sin suponer normalidad |
 | | `anova_Cmax.csv`, `art_anova_Cmax.csv`, `pruebas_Cmax.csv` | El mismo análisis sobre el makespan |
-| | `corridas_parada.csv`, `resumen_parada.csv` | Criterio de parada: 50 frente a 100 generaciones sin mejora |
+| `4_Calibracion/salida_robustez` | `carteras.csv`, `carteras_resumen.csv` | Las diez carteras nuevas (órdenes, referencias, docenas, liberación y entrega) y la tardanza de cada regla de despacho en ellas |
+| | `corridas.csv`, `resumen_robustez.csv`, `comparaciones_elegida.csv`, `informe_robustez.md` | Las 210 corridas, el puesto de cada combinación, las pruebas de Friedman, Spearman y Wilcoxon (Tabla C5) |
+| `4_Calibracion/salida_calibracion` | `corridas_parada.csv`, `resumen_parada.csv` | Criterio de parada: 50 frente a 100 generaciones sin mejora |
 | | `informe_calibracion.md` | Informe completo con las pruebas de supuestos y las decisiones |
 | `5_Validacion/salida_validacion` | `resultados_validacion_todas.csv` / `.md` | Resultados de las seis instancias (solución exacta, reglas y algoritmo) |
 | | `I1.xlsx` … `I6.xlsx` | Datos de cada instancia reducida |
