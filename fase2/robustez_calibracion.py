@@ -27,8 +27,7 @@ se usaron para calibrar:
 
 Análisis: en cada bloque (cartera × semilla) se ordenan las 7 combinaciones por
 (ΣTj, Cmax); prueba de Friedman sobre los puestos, puesto medio de cada
-combinación, desviación relativa del objetivo Z = 1000·ΣTj + Cmax respecto del
-mejor valor hallado en la cartera, y comparación pareada (Wilcoxon, Holm) de la
+combinación, brecha de ΣTj frente a la mejor combinación del mismo bloque, y comparación pareada (Wilcoxon, Holm) de la
 combinación elegida frente a las demás.
 
 Uso:
@@ -277,15 +276,14 @@ def analizar():
     df['comb'] = [_etq(*t) for t in zip(df.poblacion, df.prob_cruce, df.prob_mutacion)]
     orden_cal = {_etq(*c[:3]): c[3] for c in COMBINACIONES}
     df['Z'] = 1000.0 * df['suma_T'] + df['Cmax']
-    df['Zmin'] = df.groupby('cartera')['Z'].transform('min')
-    df['RPD'] = 100.0 * (df['Z'] - df['Zmin']) / df['Zmin']
     df['bloque'] = df['cartera'] + '_' + df['semilla'].astype(str)
+    df['brecha'] = df['suma_T'] - df.groupby('bloque')['suma_T'].transform('min')
     df['puesto'] = df.groupby('bloque')['Z'].rank(method='average')
     completos = df.groupby('bloque')['comb'].transform('nunique') == len(COMBINACIONES)
     d = df[completos]
 
     res = d.groupby('comb').agg(puesto_cal=('comb', lambda s: orden_cal[s.iloc[0]]),
-                                puesto_medio=('puesto', 'mean'), RPD_medio=('RPD', 'mean'),
+                                puesto_medio=('puesto', 'mean'), brecha=('brecha', 'mean'),
                                 T_similar=('suma_T', lambda s: s[d.loc[s.index, 'nivel'] == 'similar'].mean()),
                                 T_exigente=('suma_T', lambda s: s[d.loc[s.index, 'nivel'] == 'exigente'].mean()),
                                 Cmax=('Cmax', 'mean'),
@@ -328,11 +326,11 @@ def analizar():
     L += ['', '## Resultado por combinación', '',
           '| Combinación (P / pc / pm) | Puesto en la calibración | Puesto medio en la prueba | '
           'Puesto en la prueba | Veces primera | ΣTj similares (h) | ΣTj exigentes (h) | Cmax (h) | '
-          'RPD de Z (%) |',
+          'Brecha ΣTj frente a la mejor del bloque (h) |',
           '|---|---|---|---|---|---|---|---|---|']
     for r in res.itertuples():
         L.append(f'| {r.comb} | {r.puesto_cal} | {_f(r.puesto_medio, 2)} | {r.puesto_prueba} | {r.primeros} | '
-                 f'{_f(r.T_similar)} | {_f(r.T_exigente)} | {_f(r.Cmax)} | {_f(r.RPD_medio, 2)} |')
+                 f'{_f(r.T_similar)} | {_f(r.T_exigente)} | {_f(r.Cmax)} | {_f(r.brecha)} |')
     L += ['', f'- Friedman sobre los puestos: χ² = {_f(fr.statistic, 2)}, p = {_p(fr.pvalue)}.',
           f'- Spearman entre el puesto de la calibración y el de la prueba: ρ = {_f(rho.statistic, 2)}, '
           f'p = {_p(rho.pvalue)}.', '',
